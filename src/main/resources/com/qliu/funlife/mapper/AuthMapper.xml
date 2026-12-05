@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qliu.funlife.mapper.AuthMapper">
+
+    <select id="selectUserByCellPhone" resultType="com.qliu.funlife.entity.User">
+            select * from user where cell_phone = #{cellPhone}
+    </select>
+    
+    <select id="selectPasswordByCellPhone" resultType="string">
+        select password from user where cell_phone = #{cellPhone}
+    </select>
+
+    <insert id="insertUser" parameterType="com.qliu.funlife.entity.User">
+        insert into user (username, cell_phone, password) values (#{username}, #{cellPhone}, #{password})
+    </insert>
+</mapper>

@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: demo   # 应用名称
+  profiles:
+    active: dev  # 设置环境文件
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  port: 8080
+
+jwt:
+  secret: "x7Kj9mP2qL5vR8wE4tY6uI1oA3sD9fG0hJ2kL5nM7pQ="
+  expiration-ms: 7200000
