@@ -45,7 +45,7 @@ public class JWTAuthFilter extends OncePerRequestFilter {
         String token = header.substring(7);
         try {
             Claims claims = jwtUtil.extractClaims(token);
-            String username = claims.getSubject();
+            String cellPhone = claims.getSubject();
 
             // 验证token是否进入黑名单
             String authKey = RedisComment.AUTH_TOKEN_KEY_PREFIX + token;
@@ -57,7 +57,7 @@ public class JWTAuthFilter extends OncePerRequestFilter {
 
             // 构造认证对象存入上下文
             UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(username, null, AuthorityUtils.NO_AUTHORITIES);
+                    new UsernamePasswordAuthenticationToken(cellPhone, null, AuthorityUtils.NO_AUTHORITIES);
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (JwtException | IllegalArgumentException e) {
