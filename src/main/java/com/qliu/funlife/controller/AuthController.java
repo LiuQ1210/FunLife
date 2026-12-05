@@ -3,6 +3,7 @@ package com.qliu.funlife.controller;
 import com.qliu.funlife.common.Result;
 import com.qliu.funlife.dto.AuthDTO;
 import com.qliu.funlife.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -17,8 +18,8 @@ public class AuthController {
     private AuthService authService;
 
     @PostMapping("/login")
-    public Result<Map<String, String>> authLogin(@RequestBody AuthDTO authDTO) {
-        log.info("User login: cellPhone={}, password={}", authDTO.getCellPhone(), authDTO.getPassword());
+    public Result<Map<String, String>> authLogin(@Valid @RequestBody AuthDTO authDTO) {
+        log.info("User login: cellPhone={}", authDTO.getCellPhone());
         return authService.authLogin(authDTO);
     }
 
@@ -29,8 +30,8 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public Result<Map<String, String>> authRegister(@RequestBody AuthDTO authDTO) {
-        log.info("User register: cellPhone={}, password={}", authDTO.getCellPhone(), authDTO.getPassword());
+    public Result<Map<String, String>> authRegister(@Valid @RequestBody AuthDTO authDTO) {
+        log.info("User register: cellPhone={}", authDTO.getCellPhone());
         return authService.authRegister(authDTO);
     }
 }

@@ -10,6 +10,7 @@ import com.qliu.funlife.utils.JWTUtil;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,8 +34,6 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private AuthMapper authMapper;
-    @Autowired
-    private RedisTemplate<Object, Object> redisTemplate;
 
     @Override
     public Result<Map<String, String>> authLogin(AuthDTO authDTO) {
@@ -43,29 +42,44 @@ public class AuthServiceImpl implements AuthService {
         if(user == null){
             return Result.fail("手机号或密码错误");
         }
-        String goalPassword = authMapper.selectPasswordByCellPhone(authDTO.getCellPhone());
-        if(!passwordEncoder.matches(authDTO.getPassword(), goalPassword)) {
+        if(!passwordEncoder.matches(authDTO.getPassword(), user.getPassword())) {
             return Result.fail("手机号或密码错误");
         }
-        String token = jwtUtil.generateToken(user.getUsername());
+        if(user.getStatus() != 0){
+            return Result.fail("用户状态异常");
+        }
+        String token = jwtUtil.generateToken(user.getCellPhone());
         return Result.success(Map.of("token", token));
     }
     @Override
     public Result<Map<String, String>> authRegister(AuthDTO authDTO) {
-        String bcryptPassword = passwordEncoder.encode(authDTO.getPassword());
-        User user = new User();
-        user.setCellPhone(authDTO.getCellPhone());
-        log.debug("User: CellPhone: {}", user.getCellPhone());
-        user.setPassword(bcryptPassword);
-        // 随机生成用户名
-        user.setUsername("user" + System.currentTimeMillis());
-        authMapper.insertUser(user);
+        try {
+            User user = authMapper.selectUserByCellPhone(authDTO.getCellPhone());
+            if (user != null) {
+                return Result.fail("手机号已存在");
+            }
+            if (authDTO.getPassword() == null || authDTO.getPassword().isEmpty()) {
+                return Result.fail("密码不能为空");
+            }
+            String bcryptPassword = passwordEncoder.encode(authDTO.getPassword());
+            User newUser = new User();
+            newUser.setCellPhone(authDTO.getCellPhone());
+            newUser.setPassword(bcryptPassword);
+            // 随机生成用户名
+            newUser.setUsername("user" + System.currentTimeMillis());
+            authMapper.insertUser(newUser);
+        }catch (DuplicateKeyException e) {
+            return Result.fail("手机号已存在");
+        }
         String token = jwtUtil.generateToken(authDTO.getCellPhone());
         return Result.success(Map.of("token", token));
     }
 
     @Override
     public Result<Void> authLogout(String header) {
+        if (header == null || !header.startsWith("Bearer ")) {
+            return Result.fail("Invalid token");
+        }
         String token = header.substring(7);
         Claims claims = jwtUtil.extractClaims(token);
         long ttl = claims.getExpiration().getTime() - System.currentTimeMillis();
