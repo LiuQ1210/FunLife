@@ -40,13 +40,13 @@ public class AuthServiceImpl implements AuthService {
         // 1. 验证手机号或密码是否正确
         User user = authMapper.selectUserByCellPhone(authDTO.getCellPhone());
         if(user == null){
-            return Result.fail("手机号或密码错误");
+            return Result.fail(401, "手机号或密码错误");
         }
         if(!passwordEncoder.matches(authDTO.getPassword(), user.getPassword())) {
-            return Result.fail("手机号或密码错误");
+            return Result.fail(401, "手机号或密码错误");
         }
         if(user.getStatus() != 0){
-            return Result.fail("用户状态异常");
+            return Result.fail(403, "用户状态异常");
         }
         String token = jwtUtil.generateToken(user.getCellPhone());
         return Result.success(Map.of("token", token));
@@ -56,10 +56,10 @@ public class AuthServiceImpl implements AuthService {
         try {
             User user = authMapper.selectUserByCellPhone(authDTO.getCellPhone());
             if (user != null) {
-                return Result.fail("手机号已存在");
+                return Result.fail(409, "手机号已存在");
             }
             if (authDTO.getPassword() == null || authDTO.getPassword().isEmpty()) {
-                return Result.fail("密码不能为空");
+                return Result.fail(400, "密码不能为空");
             }
             String bcryptPassword = passwordEncoder.encode(authDTO.getPassword());
             User newUser = new User();
@@ -69,7 +69,7 @@ public class AuthServiceImpl implements AuthService {
             newUser.setUsername("user" + System.currentTimeMillis());
             authMapper.insertUser(newUser);
         }catch (DuplicateKeyException e) {
-            return Result.fail("手机号已存在");
+            return Result.fail(409, "手机号已存在");
         }
         String token = jwtUtil.generateToken(authDTO.getCellPhone());
         return Result.success(Map.of("token", token));
@@ -78,7 +78,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public Result<Void> authLogout(String header) {
         if (header == null || !header.startsWith("Bearer ")) {
-            return Result.fail("Invalid token");
+            return Result.fail(401, "未登录或登录已过期");
         }
         String token = header.substring(7);
         Claims claims = jwtUtil.extractClaims(token);
